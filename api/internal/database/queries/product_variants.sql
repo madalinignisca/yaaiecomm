@@ -55,3 +55,9 @@ LIMIT $1;
 -- name: CountLowStockVariants :one
 SELECT COUNT(*) FROM product_variants
 WHERE stock_quantity <= low_stock_threshold AND is_active = true;
+
+-- name: DecrementVariantStock :one
+UPDATE product_variants
+SET stock_quantity = stock_quantity - @quantity
+WHERE id = @id AND stock_quantity >= @quantity
+RETURNING stock_quantity;

@@ -30,7 +30,7 @@ type ShippingZoneItem struct {
 }
 
 templ ShippingSettingsPage(data ShippingSettingsData) {
-	@layouts.AdminLayout("Shipping Settings", "/admin/settings") {
+	@layouts.AdminLayout("Shipping Settings", "/admin/settings", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Shipping Settings</h2>
 		</div>

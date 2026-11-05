@@ -16,7 +16,7 @@ type CategoryListItem struct {
 }
 
 templ CategoryListPage(categories []CategoryListItem, csrfToken string) {
-	@layouts.AdminLayout("Categories", "/admin/categories") {
+	@layouts.AdminLayout("Categories", "/admin/categories", csrfToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Categories</h2>
 			<a href="/admin/categories/new" class="btn btn-primary">+ New Category</a>
@@ -89,7 +89,7 @@ type CategoryOption struct {
 }
 
 templ CategoryFormPage(data CategoryFormData) {
-	@layouts.AdminLayout("Category", "/admin/categories") {
+	@layouts.AdminLayout("Category", "/admin/categories", data.CSRFToken) {
 		<div class="page-header">
 			if data.IsNew {
 				<h2>New Category</h2>

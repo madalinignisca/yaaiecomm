@@ -23,10 +23,11 @@ type RawMaterialListData struct {
 	TotalPages int
 	Total      int
 	CategoryID string
+	CSRFToken  string
 }
 
 templ RawMaterialListPage(data RawMaterialListData) {
-	@layouts.AdminLayout("Raw Materials", "/admin/inventory/raw-materials") {
+	@layouts.AdminLayout("Raw Materials", "/admin/inventory/raw-materials", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Raw Materials ({ fmt.Sprintf("%d", data.Total) })</h2>
 			<a href="/admin/inventory/raw-materials/new" class="btn btn-primary">+ New Material</a>
@@ -128,7 +129,7 @@ type RawMaterialFormData struct {
 }
 
 templ RawMaterialFormPage(data RawMaterialFormData) {
-	@layouts.AdminLayout("Raw Material", "/admin/inventory/raw-materials") {
+	@layouts.AdminLayout("Raw Material", "/admin/inventory/raw-materials", data.CSRFToken) {
 		<div class="page-header">
 			if data.IsNew {
 				<h2>New Raw Material</h2>

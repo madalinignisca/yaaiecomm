@@ -19,7 +19,7 @@ type UserFormData struct {
 }
 
 templ UserListPage(data UserListData) {
-	@layouts.AdminLayout("Admin Users", "/admin/users") {
+	@layouts.AdminLayout("Admin Users", "/admin/users", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Admin Users</h2>
 			<a href="/admin/users/new" class="btn btn-primary">+ New User</a>
@@ -103,11 +103,11 @@ templ UserTableRow(user *auth.AdminUser, csrfToken string) {
 
 templ UserFormPage(data UserFormData) {
 	if data.IsEdit {
-		@layouts.AdminLayout("Edit User", "/admin/users") {
+		@layouts.AdminLayout("Edit User", "/admin/users", data.CSRFToken) {
 			@userFormContent(data)
 		}
 	} else {
-		@layouts.AdminLayout("New User", "/admin/users") {
+		@layouts.AdminLayout("New User", "/admin/users", data.CSRFToken) {
 			@userFormContent(data)
 		}
 	}

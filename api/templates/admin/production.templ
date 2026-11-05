@@ -93,7 +93,7 @@ func batchStatusLabel(status string) string {
 }
 
 templ ProductionListPage(data ProductionListData) {
-	@layouts.AdminLayout("Production Batches", "/admin/production") {
+	@layouts.AdminLayout("Production Batches", "/admin/production", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Production Batches</h2>
 			<a href="/admin/production/new" class="btn btn-primary">New Batch</a>
@@ -190,7 +190,7 @@ templ ProductionListPage(data ProductionListData) {
 }
 
 templ ProductionNewPage(data ProductionFormData) {
-	@layouts.AdminLayout("New Production Batch", "/admin/production") {
+	@layouts.AdminLayout("New Production Batch", "/admin/production", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>New Production Batch</h2>
 			<a href="/admin/production" class="btn btn-sm">&larr; Back to Batches</a>
@@ -236,7 +236,7 @@ templ ProductionNewPage(data ProductionFormData) {
 }
 
 templ ProductionDetailPage(data ProductionDetailData) {
-	@layouts.AdminLayout("Batch " + data.Batch.BatchNumber, "/admin/production") {
+	@layouts.AdminLayout("Batch " + data.Batch.BatchNumber, "/admin/production", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Batch { data.Batch.BatchNumber }</h2>
 			<a href="/admin/production" class="btn btn-sm">&larr; Back to Batches</a>

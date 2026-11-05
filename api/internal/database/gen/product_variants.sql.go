@@ -84,6 +84,25 @@ func (q *Queries) CreateProductVariant(ctx context.Context, arg CreateProductVar
 	return i, err
 }
 
+const decrementVariantStock = `-- name: DecrementVariantStock :one
+UPDATE product_variants
+SET stock_quantity = stock_quantity - $1
+WHERE id = $2 AND stock_quantity >= $1
+RETURNING stock_quantity
+`
+
+type DecrementVariantStockParams struct {
+	Quantity int32     `json:"quantity"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) DecrementVariantStock(ctx context.Context, arg DecrementVariantStockParams) (int32, error) {
+	row := q.db.QueryRow(ctx, decrementVariantStock, arg.Quantity, arg.ID)
+	var stock_quantity int32
+	err := row.Scan(&stock_quantity)
+	return stock_quantity, err
+}
+
 const deleteProductVariant = `-- name: DeleteProductVariant :exec
 DELETE FROM product_variants WHERE id = $1
 `

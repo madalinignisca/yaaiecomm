@@ -46,8 +46,9 @@ INSERT INTO coupons (
 ) VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9, $9)
 RETURNING *;
 
--- name: IncrementCouponUsage :exec
-UPDATE coupons SET usage_count = usage_count + 1, updated_at = $2 WHERE id = $1;
+-- name: IncrementCouponUsage :execrows
+UPDATE coupons SET usage_count = usage_count + 1, updated_at = $2
+WHERE id = $1 AND (usage_limit IS NULL OR usage_count < usage_limit);
 
 -- name: DeleteCoupon :exec
 DELETE FROM coupons WHERE id = $1;

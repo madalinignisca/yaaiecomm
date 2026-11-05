@@ -18,9 +18,9 @@ templ Base(title string) {
 	</html>
 }
 
-templ AdminLayout(title string, currentPath string) {
+templ AdminLayout(title string, currentPath string, csrfToken string) {
 	@Base(title) {
-		<div class="admin-layout" x-data="{ sidebarOpen: true }">
+		<div class="admin-layout" x-data="{ sidebarOpen: true, showHints: localStorage.getItem('showHints') !== 'false' }" x-effect="localStorage.setItem('showHints', showHints)">
 			<!-- Sidebar -->
 			<aside class="sidebar" :class="{ 'sidebar-collapsed': !sidebarOpen }">
 				<div class="sidebar-header">
@@ -82,12 +82,16 @@ templ AdminLayout(title string, currentPath string) {
 					</button>
 					<div class="top-bar-right">
 						<div id="flash-messages" hx-swap-oob="true"></div>
+						<button type="button" class="btn-hint-toggle" @click="showHints = !showHints" :title="showHints ? 'Hide field descriptions' : 'Show field descriptions'" :class="{ 'active': showHints }">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+						</button>
 						<form method="POST" action="/admin/logout">
+							<input type="hidden" name="csrf_token" value={ csrfToken }/>
 							<button type="submit" class="btn btn-sm">Logout</button>
 						</form>
 					</div>
 				</header>
-				<div class="content-area">
+				<div class="content-area" :class="{ 'hints-hidden': !showHints }">
 					{ children... }
 				</div>
 			</main>

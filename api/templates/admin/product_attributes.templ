@@ -67,7 +67,7 @@ func attributeTypeLabel(attrType string) string {
 }
 
 templ ProductAttributesPage(data ProductAttributesData) {
-	@layouts.AdminLayout("Product Attributes", "/admin/products") {
+	@layouts.AdminLayout("Product Attributes", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Edit: { data.ProductName }</h2>
 		</div>

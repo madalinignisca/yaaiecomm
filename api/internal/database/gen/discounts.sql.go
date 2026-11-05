@@ -218,8 +218,9 @@ func (q *Queries) GetDiscount(ctx context.Context, id uuid.UUID) (Discount, erro
 	return i, err
 }
 
-const incrementCouponUsage = `-- name: IncrementCouponUsage :exec
-UPDATE coupons SET usage_count = usage_count + 1, updated_at = $2 WHERE id = $1
+const incrementCouponUsage = `-- name: IncrementCouponUsage :execrows
+UPDATE coupons SET usage_count = usage_count + 1, updated_at = $2
+WHERE id = $1 AND (usage_limit IS NULL OR usage_count < usage_limit)
 `
 
 type IncrementCouponUsageParams struct {
@@ -227,9 +228,12 @@ type IncrementCouponUsageParams struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func (q *Queries) IncrementCouponUsage(ctx context.Context, arg IncrementCouponUsageParams) error {
-	_, err := q.db.Exec(ctx, incrementCouponUsage, arg.ID, arg.UpdatedAt)
-	return err
+func (q *Queries) IncrementCouponUsage(ctx context.Context, arg IncrementCouponUsageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, incrementCouponUsage, arg.ID, arg.UpdatedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const listActiveDiscounts = `-- name: ListActiveDiscounts :many

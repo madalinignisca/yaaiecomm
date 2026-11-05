@@ -455,6 +455,24 @@ type ProductImage struct {
 	CreatedAt time.Time   `json:"created_at"`
 }
 
+type ProductPriceLog struct {
+	ID         uuid.UUID      `json:"id"`
+	ProductID  uuid.UUID      `json:"product_id"`
+	VariantID  pgtype.UUID    `json:"variant_id"`
+	Price      pgtype.Numeric `json:"price"`
+	RecordedAt time.Time      `json:"recorded_at"`
+}
+
+type ProductRevision struct {
+	ID            uuid.UUID       `json:"id"`
+	ProductID     uuid.UUID       `json:"product_id"`
+	Revision      int32           `json:"revision"`
+	Snapshot      json.RawMessage `json:"snapshot"`
+	ChangeSummary string          `json:"change_summary"`
+	CreatedBy     pgtype.UUID     `json:"created_by"`
+	CreatedAt     time.Time       `json:"created_at"`
+}
+
 type ProductVariant struct {
 	ID                uuid.UUID      `json:"id"`
 	ProductID         uuid.UUID      `json:"product_id"`

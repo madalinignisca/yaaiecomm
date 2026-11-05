@@ -108,7 +108,7 @@ type VATRateTypeBreakdownRow struct {
 // --- Sales Report Page ---
 
 templ SalesReportPage(data SalesReportPageData) {
-	@layouts.AdminLayout("Sales Report", "/admin/reports/sales") {
+	@layouts.AdminLayout("Sales Report", "/admin/reports/sales", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Sales Report</h2>
 			<a
@@ -307,7 +307,7 @@ templ SalesReportDataFragment(data SalesReportData) {
 // --- VAT Report Page ---
 
 templ VATReportPage(data VATReportPageData) {
-	@layouts.AdminLayout("VAT Report", "/admin/reports/vat") {
+	@layouts.AdminLayout("VAT Report", "/admin/reports/vat", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>VAT Report</h2>
 			<a

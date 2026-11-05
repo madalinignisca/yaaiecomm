@@ -329,14 +329,19 @@ func (s *Service) CreateCoupon(ctx context.Context, p CreateCouponParams) (db.Co
 	return c, nil
 }
 
-// IncrementCouponUsage increments the usage counter for a coupon after a successful order.
+// IncrementCouponUsage atomically increments the usage counter for a coupon after a
+// successful order. Returns ErrCouponUsageLimitReached if the coupon has already
+// reached its usage limit (bounded increment prevents race conditions).
 func (s *Service) IncrementCouponUsage(ctx context.Context, couponID uuid.UUID) error {
-	err := s.queries.IncrementCouponUsage(ctx, db.IncrementCouponUsageParams{
+	rows, err := s.queries.IncrementCouponUsage(ctx, db.IncrementCouponUsageParams{
 		ID:        couponID,
 		UpdatedAt: time.Now().UTC(),
 	})
 	if err != nil {
 		return fmt.Errorf("incrementing coupon usage: %w", err)
+	}
+	if rows == 0 {
+		return ErrCouponUsageLimitReached
 	}
 	return nil
 }

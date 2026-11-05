@@ -45,6 +45,7 @@ type Service struct {
 	pool    *pgxpool.Pool
 	logger  *slog.Logger
 	client  *http.Client
+	sem     chan struct{} // concurrency limiter for delivery goroutines
 }
 
 // NewService creates a new webhook service.
@@ -59,6 +60,7 @@ func NewService(pool *pgxpool.Pool, logger *slog.Logger) *Service {
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 		},
+		sem: make(chan struct{}, 10), // max 10 concurrent webhook deliveries
 	}
 }
 
@@ -192,7 +194,11 @@ func (s *Service) Dispatch(ctx context.Context, eventType string, payload interf
 }
 
 // deliver performs the actual HTTP POST to the webhook endpoint.
+// Acquires a semaphore slot to bound concurrent deliveries.
 func (s *Service) deliver(ctx context.Context, deliveryID uuid.UUID, url, secret, eventType string, payload []byte) {
+	s.sem <- struct{}{}        // acquire
+	defer func() { <-s.sem }() // release
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
 		s.markFailed(ctx, deliveryID, err.Error())

@@ -220,7 +220,7 @@ func (s *Service) Create(ctx context.Context, params CreateOrderParams) (db.Orde
 		return db.Order{}, nil, fmt.Errorf("creating order: %w", err)
 	}
 
-	// Create all order items.
+	// Create all order items and atomically deduct stock.
 	items := make([]db.OrderItem, 0, len(params.Items))
 	for _, input := range params.Items {
 		item, err := qtx.CreateOrderItem(ctx, db.CreateOrderItemParams{
@@ -248,6 +248,18 @@ func (s *Service) Create(ctx context.Context, params CreateOrderParams) (db.Orde
 			return db.Order{}, nil, fmt.Errorf("creating order item %q: %w", input.ProductName, err)
 		}
 		items = append(items, item)
+
+		// Atomically deduct stock — fails if insufficient, rolling back the entire order.
+		if input.VariantID.Valid {
+			_, err := qtx.DecrementVariantStock(ctx, db.DecrementVariantStockParams{
+				ID:       uuid.UUID(input.VariantID.Bytes),
+				Quantity: input.Quantity,
+			})
+			if err != nil {
+				return db.Order{}, nil, fmt.Errorf("insufficient stock for variant %s (need %d): %w",
+					uuid.UUID(input.VariantID.Bytes), input.Quantity, err)
+			}
+		}
 	}
 
 	// Record the initial order event.

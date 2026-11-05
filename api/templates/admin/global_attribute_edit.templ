@@ -65,7 +65,7 @@ func metadataFieldTypeLabel(ft string) string {
 }
 
 templ GlobalAttributeEditPage(data GlobalAttributeEditData) {
-	@layouts.AdminLayout("Global Attribute", "/admin/global-attributes") {
+	@layouts.AdminLayout("Global Attribute", "/admin/global-attributes", data.CSRFToken) {
 		<div class="page-header">
 			if data.IsNew {
 				<h2>New Global Attribute</h2>

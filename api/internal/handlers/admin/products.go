@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,6 +16,7 @@ import (
 	"github.com/forgecommerce/api/internal/middleware"
 	"github.com/forgecommerce/api/internal/services/category"
 	"github.com/forgecommerce/api/internal/services/product"
+	"github.com/forgecommerce/api/internal/services/revision"
 	"github.com/forgecommerce/api/templates/admin"
 )
 
@@ -22,16 +24,18 @@ const defaultPageSize = 20
 
 // ProductHandler handles admin product CRUD endpoints.
 type ProductHandler struct {
-	products   *product.Service
+	products  *product.Service
 	categories *category.Service
-	logger     *slog.Logger
+	revisions *revision.Service
+	logger    *slog.Logger
 }
 
 // NewProductHandler creates a new product handler.
-func NewProductHandler(products *product.Service, categories *category.Service, logger *slog.Logger) *ProductHandler {
+func NewProductHandler(products *product.Service, categories *category.Service, revisions *revision.Service, logger *slog.Logger) *ProductHandler {
 	return &ProductHandler{
 		products:   products,
 		categories: categories,
+		revisions:  revisions,
 		logger:     logger,
 	}
 }
@@ -96,6 +100,7 @@ func (h *ProductHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 		TotalPages: totalPages,
 		Total:      int(total),
 		Status:     statusStr,
+		CSRFToken:  middleware.CSRFToken(r),
 	}
 
 	admin.ProductListPage(data).Render(r.Context(), w)
@@ -155,6 +160,12 @@ func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		}
 		h.renderFormWithError(w, r, formDataFromRequest(r, csrfToken, true), msg)
 		return
+	}
+
+	// Save initial revision and log initial price.
+	h.saveRevisionAsync(r.Context(), created.ID, "Product created")
+	if created.BasePrice.Valid {
+		h.logPriceAsync(r.Context(), created.ID, nil, created.BasePrice)
 	}
 
 	http.Redirect(w, r, "/admin/products/"+created.ID.String()+"?created=1", http.StatusSeeOther)
@@ -227,6 +238,9 @@ func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 		SeoDescription:   strPtr(r.FormValue("seo_description")),
 	}
 
+	// Fetch previous price before update for comparison.
+	oldProduct, _ := h.products.Get(r.Context(), id)
+
 	updated, err := h.products.Update(r.Context(), id, params)
 	if err != nil {
 		h.logger.Error("failed to update product", "error", err, "product_id", id)
@@ -240,6 +254,14 @@ func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 		formData.ID = id.String()
 		h.renderFormWithError(w, r, formData, msg)
 		return
+	}
+
+	// Save revision snapshot.
+	h.saveRevisionAsync(r.Context(), id, "Product updated")
+
+	// Log price change if base price changed.
+	if updated.BasePrice.Valid && !numericEqual(oldProduct.BasePrice, updated.BasePrice) {
+		h.logPriceAsync(r.Context(), id, nil, updated.BasePrice)
 	}
 
 	data := productToFormData(updated, csrfToken)
@@ -381,4 +403,42 @@ func derefString(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// saveRevisionAsync saves a product revision snapshot, logging errors but not
+// failing the request. The admin user ID is extracted from the request context.
+func (h *ProductHandler) saveRevisionAsync(ctx context.Context, productID uuid.UUID, summary string) {
+	if h.revisions == nil {
+		return
+	}
+	var adminUID *uuid.UUID
+	if uid, ok := middleware.AdminUserIDFromContext(ctx); ok {
+		adminUID = &uid
+	}
+	if _, err := h.revisions.SaveSnapshot(ctx, productID, adminUID, summary); err != nil {
+		h.logger.Error("failed to save product revision", "error", err, "product_id", productID)
+	}
+}
+
+// logPriceAsync logs a price change for Omnibus Directive compliance.
+func (h *ProductHandler) logPriceAsync(ctx context.Context, productID uuid.UUID, variantID *uuid.UUID, price pgtype.Numeric) {
+	if h.revisions == nil {
+		return
+	}
+	if err := h.revisions.LogPriceChange(ctx, productID, variantID, price); err != nil {
+		h.logger.Error("failed to log price change", "error", err, "product_id", productID)
+	}
+}
+
+// numericEqual compares two pgtype.Numeric values for equality.
+func numericEqual(a, b pgtype.Numeric) bool {
+	if !a.Valid && !b.Valid {
+		return true
+	}
+	if a.Valid != b.Valid {
+		return false
+	}
+	af, _ := a.Float64Value()
+	bf, _ := b.Float64Value()
+	return af.Valid == bf.Valid && af.Float64 == bf.Float64
 }

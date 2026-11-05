@@ -159,16 +159,9 @@ func (s *Service) Create(ctx context.Context, params CreateProductParams) (db.Pr
 		params.Status = "draft"
 	}
 
-	productSlug := params.Slug
-	if productSlug == "" {
-		productSlug = slugify(params.Name)
-	}
-
-	// Ensure slug uniqueness: if a product with this slug already exists,
-	// append a short random suffix.
-	productSlug, err := s.ensureUniqueSlug(ctx, productSlug)
-	if err != nil {
-		return db.Product{}, fmt.Errorf("ensuring unique slug: %w", err)
+	baseSlug := params.Slug
+	if baseSlug == "" {
+		baseSlug = slugify(params.Name)
 	}
 
 	now := time.Now().UTC()
@@ -179,28 +172,43 @@ func (s *Service) Create(ctx context.Context, params CreateProductParams) (db.Pr
 		metadata = json.RawMessage(`{}`)
 	}
 
-	product, err := s.queries.CreateProduct(ctx, db.CreateProductParams{
-		ID:                      uuid.New(),
-		Name:                    params.Name,
-		Slug:                    productSlug,
-		Description:             params.Description,
-		ShortDescription:        params.ShortDescription,
-		Status:                  params.Status,
-		SkuPrefix:               params.SkuPrefix,
-		BasePrice:               params.BasePrice,
-		CompareAtPrice:          params.CompareAtPrice,
-		VatCategoryID:           params.VatCategoryID,
-		BaseWeightGrams:         params.BaseWeightGrams,
-		BaseDimensionsMm:        params.BaseDimensionsMm,
-		ShippingExtraFeePerUnit: params.ShippingExtraFeePerUnit,
-		HasVariants:             params.HasVariants,
-		SeoTitle:                params.SeoTitle,
-		SeoDescription:          params.SeoDescription,
-		Metadata:                metadata,
-		CreatedAt:               now,
-	})
-	if err != nil {
+	// Try to insert with the desired slug; on duplicate key (UNIQUE constraint),
+	// retry with a random suffix. This is race-proof unlike the old TOCTOU check.
+	productSlug := baseSlug
+	var product db.Product
+	var err error
+	for attempts := 0; attempts < 3; attempts++ {
+		product, err = s.queries.CreateProduct(ctx, db.CreateProductParams{
+			ID:                      uuid.New(),
+			Name:                    params.Name,
+			Slug:                    productSlug,
+			Description:             params.Description,
+			ShortDescription:        params.ShortDescription,
+			Status:                  params.Status,
+			SkuPrefix:               params.SkuPrefix,
+			BasePrice:               params.BasePrice,
+			CompareAtPrice:          params.CompareAtPrice,
+			VatCategoryID:           params.VatCategoryID,
+			BaseWeightGrams:         params.BaseWeightGrams,
+			BaseDimensionsMm:        params.BaseDimensionsMm,
+			ShippingExtraFeePerUnit: params.ShippingExtraFeePerUnit,
+			HasVariants:             params.HasVariants,
+			SeoTitle:                params.SeoTitle,
+			SeoDescription:          params.SeoDescription,
+			Metadata:                metadata,
+			CreatedAt:               now,
+		})
+		if err == nil {
+			break
+		}
+		if isDuplicateSlug(err) {
+			productSlug = fmt.Sprintf("%s-%s", baseSlug, randomSuffix())
+			continue
+		}
 		return db.Product{}, fmt.Errorf("creating product: %w", err)
+	}
+	if err != nil {
+		return db.Product{}, fmt.Errorf("creating product (slug collision after retries): %w", err)
 	}
 
 	s.logger.Info("product created",

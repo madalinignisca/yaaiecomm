@@ -99,14 +99,21 @@ func TestLoad_MissingSessionSecret(t *testing.T) {
 	}
 }
 
-func TestLoad_WithSessionSecret(t *testing.T) {
-	origVal := os.Getenv("SESSION_SECRET")
+func TestLoad_WithRequiredSecrets(t *testing.T) {
+	origSession := os.Getenv("SESSION_SECRET")
+	origJWT := os.Getenv("JWT_SECRET")
 	os.Setenv("SESSION_SECRET", "test-session-secret")
+	os.Setenv("JWT_SECRET", "test-jwt-secret")
 	defer func() {
-		if origVal != "" {
-			os.Setenv("SESSION_SECRET", origVal)
+		if origSession != "" {
+			os.Setenv("SESSION_SECRET", origSession)
 		} else {
 			os.Unsetenv("SESSION_SECRET")
+		}
+		if origJWT != "" {
+			os.Setenv("JWT_SECRET", origJWT)
+		} else {
+			os.Unsetenv("JWT_SECRET")
 		}
 	}()
 
@@ -116,6 +123,33 @@ func TestLoad_WithSessionSecret(t *testing.T) {
 	}
 	if cfg.SessionSecret != "test-session-secret" {
 		t.Errorf("SessionSecret: want 'test-session-secret', got %q", cfg.SessionSecret)
+	}
+	if cfg.JWTSecret != "test-jwt-secret" {
+		t.Errorf("JWTSecret: want 'test-jwt-secret', got %q", cfg.JWTSecret)
+	}
+}
+
+func TestLoad_MissingJWTSecret(t *testing.T) {
+	origSession := os.Getenv("SESSION_SECRET")
+	origJWT := os.Getenv("JWT_SECRET")
+	os.Setenv("SESSION_SECRET", "test-session-secret")
+	os.Unsetenv("JWT_SECRET")
+	defer func() {
+		if origSession != "" {
+			os.Setenv("SESSION_SECRET", origSession)
+		} else {
+			os.Unsetenv("SESSION_SECRET")
+		}
+		if origJWT != "" {
+			os.Setenv("JWT_SECRET", origJWT)
+		} else {
+			os.Unsetenv("JWT_SECRET")
+		}
+	}()
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("expected error when JWT_SECRET is empty")
 	}
 }
 

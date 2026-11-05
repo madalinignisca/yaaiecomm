@@ -29,7 +29,7 @@ type ImageVariantItem struct {
 }
 
 templ ProductImagesPage(data ProductImagesData) {
-	@layouts.AdminLayout("Product Images", "/admin/products") {
+	@layouts.AdminLayout("Product Images", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Product Images</h2>
 		</div>

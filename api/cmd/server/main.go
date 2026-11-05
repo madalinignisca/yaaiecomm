@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -32,6 +33,7 @@ import (
 	"github.com/forgecommerce/api/internal/services/product"
 	"github.com/forgecommerce/api/internal/services/rawmaterial"
 	"github.com/forgecommerce/api/internal/services/report"
+	"github.com/forgecommerce/api/internal/services/revision"
 	"github.com/forgecommerce/api/internal/services/shipping"
 	"github.com/forgecommerce/api/internal/services/variant"
 	"github.com/forgecommerce/api/internal/services/webhook"
@@ -45,7 +47,12 @@ func main() {
 	}))
 	slog.SetDefault(logger)
 
-	cfg := config.LoadDev()
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("failed to load config", "error", err)
+		slog.Info("hint: set required env vars or use .env file")
+		os.Exit(1)
+	}
 
 	// Connect to database
 	pool, err := database.Connect(context.Background(), cfg.DatabaseURL)
@@ -119,6 +126,7 @@ func main() {
 	default:
 		slog.Info("using local storage", "path", cfg.MediaPath)
 		publicStore = storage.NewLocal(cfg.MediaPath, "/media")
+		privateStore = storage.NewLocal(filepath.Join(cfg.MediaPath, "private"), "")
 	}
 
 	// Initialize services
@@ -138,6 +146,7 @@ func main() {
 	mediaSvc := media.NewService(pool, publicStore, privateStore, logger)
 	webhookSvc := webhook.NewService(pool, logger)
 	globalAttrSvc := globalattr.NewService(pool, logger)
+	revisionSvc := revision.NewService(pool, logger)
 
 	// Initialize AI services
 	aiRegistry := ai.NewRegistry(cfg.AI, logger)
@@ -158,13 +167,13 @@ func main() {
 
 	// Initialize admin handlers
 	adminHandler := adminhandlers.NewHandler(authService, logger)
-	productHandler := adminhandlers.NewProductHandler(productSvc, categorySvc, logger)
+	productHandler := adminhandlers.NewProductHandler(productSvc, categorySvc, revisionSvc, logger)
 	categoryHandler := adminhandlers.NewCategoryHandler(categorySvc, logger)
 	rawMaterialHandler := adminhandlers.NewRawMaterialHandler(rawMaterialSvc, logger)
 	settingsHandler := adminhandlers.NewSettingsHandler(pool, vatSyncer, logger)
 	productVATHandler := adminhandlers.NewProductVATHandler(productSvc, pool, logger)
 	attributeHandler := adminhandlers.NewAttributeHandler(attributeSvc, productSvc, logger)
-	variantHandler := adminhandlers.NewVariantHandler(variantSvc, attributeSvc, productSvc, logger)
+	variantHandler := adminhandlers.NewVariantHandler(variantSvc, attributeSvc, productSvc, revisionSvc, logger)
 	bomHandler := adminhandlers.NewBOMHandler(bomSvc, productSvc, rawMaterialSvc, variantSvc, logger)
 	orderHandler := adminhandlers.NewOrderHandler(orderSvc, logger)
 	discountHandler := adminhandlers.NewDiscountHandler(discountSvc, logger)
@@ -178,6 +187,7 @@ func main() {
 	csvioHandler := adminhandlers.NewCSVIOHandler(productSvc, rawMaterialSvc, orderSvc, logger)
 	globalAttrHandler := adminhandlers.NewGlobalAttributeHandler(globalAttrSvc, productSvc, logger)
 	aiHandler := adminhandlers.NewAIHandler(aiSvc, logger)
+	revisionHandler := adminhandlers.NewRevisionHandler(productSvc, revisionSvc, logger)
 
 	// Admin server (HTMX + templ)
 	adminMux := http.NewServeMux()
@@ -222,6 +232,7 @@ func main() {
 	csvioHandler.RegisterRoutes(protectedMux)
 	globalAttrHandler.RegisterRoutes(protectedMux)
 	aiHandler.RegisterRoutes(protectedMux)
+	revisionHandler.RegisterRoutes(protectedMux)
 	adminMux.Handle("/admin/", middleware.RequireAuth(authService)(protectedMux))
 
 	// Media file server (local storage only — S3 serves directly via public URL)

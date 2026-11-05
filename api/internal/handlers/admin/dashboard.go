@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	db "github.com/forgecommerce/api/internal/database/gen"
+	"github.com/forgecommerce/api/internal/middleware"
 	admintmpl "github.com/forgecommerce/api/templates/admin"
 )
 
@@ -41,7 +42,7 @@ func (h *DashboardHandler) RegisterRoutes(mux *http.ServeMux) {
 
 // ShowDashboard handles GET /admin/dashboard.
 func (h *DashboardHandler) ShowDashboard(w http.ResponseWriter, r *http.Request) {
-	component := admintmpl.DashboardPage()
+	component := admintmpl.DashboardPage(middleware.CSRFToken(r))
 	if err := component.Render(r.Context(), w); err != nil {
 		h.logger.Error("failed to render dashboard", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

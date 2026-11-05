@@ -103,6 +103,7 @@ func (h *RawMaterialHandler) ListRawMaterials(w http.ResponseWriter, r *http.Req
 		Page:       page,
 		TotalPages: totalPages,
 		Total:      int(total),
+		CSRFToken:  middleware.CSRFToken(r),
 	}
 
 	admin.RawMaterialListPage(data).Render(r.Context(), w)

@@ -68,7 +68,7 @@ func roleLabel(role string) string {
 }
 
 templ ProductGlobalLinksPage(data ProductGlobalLinksData) {
-	@layouts.AdminLayout("Product Global Attributes", "/admin/products") {
+	@layouts.AdminLayout("Product Global Attributes", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Edit: { data.ProductName }</h2>
 		</div>

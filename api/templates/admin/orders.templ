@@ -119,7 +119,7 @@ func paymentStatusBadgeClass(status string) string {
 }
 
 templ OrderListPage(data OrderListData) {
-	@layouts.AdminLayout("Orders", "/admin/orders") {
+	@layouts.AdminLayout("Orders", "/admin/orders", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Orders ({ fmt.Sprintf("%d", data.TotalOrders) })</h2>
 		</div>
@@ -224,7 +224,7 @@ templ OrderListPage(data OrderListData) {
 }
 
 templ OrderDetailPage(data OrderDetailData) {
-	@layouts.AdminLayout("Order " + data.Order.OrderNumber, "/admin/orders") {
+	@layouts.AdminLayout("Order " + data.Order.OrderNumber, "/admin/orders", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Order { data.Order.OrderNumber }</h2>
 			<a href="/admin/orders" class="btn btn-sm">&larr; Back to Orders</a>

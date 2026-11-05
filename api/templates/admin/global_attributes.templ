@@ -74,7 +74,7 @@ func globalAttrCategoryLabel(cat string) string {
 }
 
 templ GlobalAttributesListPage(data GlobalAttributeListData) {
-	@layouts.AdminLayout("Global Attributes", "/admin/global-attributes") {
+	@layouts.AdminLayout("Global Attributes", "/admin/global-attributes", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Global Attributes ({ fmt.Sprintf("%d", len(data.Attributes)) })</h2>
 			<a href="/admin/global-attributes/new" class="btn btn-primary">+ New Global Attribute</a>

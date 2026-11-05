@@ -46,7 +46,7 @@ type WebhookDeliveryItem struct {
 }
 
 templ WebhookListPage(data WebhookListData) {
-	@layouts.AdminLayout("Webhooks", "/admin/webhooks") {
+	@layouts.AdminLayout("Webhooks", "/admin/webhooks", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Webhook Endpoints</h2>
 			<a href="/admin/webhooks/new" class="btn btn-primary">+ New Endpoint</a>
@@ -108,7 +108,7 @@ templ WebhookListPage(data WebhookListData) {
 }
 
 templ WebhookFormPage(data WebhookFormData) {
-	@layouts.AdminLayout(formTitle(data.IsEdit), "/admin/webhooks") {
+	@layouts.AdminLayout(formTitle(data.IsEdit), "/admin/webhooks", data.CSRFToken) {
 		<div class="page-header">
 			<h2>
 				if data.IsEdit {
@@ -231,7 +231,7 @@ templ WebhookFormPage(data WebhookFormData) {
 }
 
 templ WebhookDetailPage(data WebhookDetailData) {
-	@layouts.AdminLayout("Webhook: "+data.Endpoint.Url, "/admin/webhooks") {
+	@layouts.AdminLayout("Webhook: "+data.Endpoint.Url, "/admin/webhooks", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<div>
 				<h2>{ data.Endpoint.Url }</h2>

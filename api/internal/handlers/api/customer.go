@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/mail"
 	"strings"
 
 	"github.com/google/uuid"
@@ -105,6 +106,11 @@ func (h *CustomerHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if _, err := mail.ParseAddress(req.Email); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorJSON{Error: "invalid email address"})
+		return
+	}
+
 	if len(req.Password) < 8 {
 		writeJSON(w, http.StatusBadRequest, errorJSON{Error: "password must be at least 8 characters"})
 		return
@@ -179,10 +185,21 @@ func (h *CustomerHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if _, err := mail.ParseAddress(req.Email); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorJSON{Error: "invalid email address"})
+		return
+	}
+
 	// Look up customer by email.
 	cust, err := h.customerSvc.GetByEmail(r.Context(), req.Email)
 	if err != nil {
 		if errors.Is(err, customer.ErrNotFound) {
+			// Perform a dummy bcrypt comparison to prevent timing attacks that
+			// reveal whether an email is registered based on response latency.
+			bcrypt.CompareHashAndPassword(
+				[]byte("$2a$12$000000000000000000000uGYD/8MtWOSqRPMaAnLcJcVnee7pUC6"),
+				[]byte(req.Password),
+			)
 			writeJSON(w, http.StatusUnauthorized, errorJSON{Error: "invalid email or password"})
 			return
 		}

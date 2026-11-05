@@ -1,0 +1,156 @@
+package admin
+
+import (
+	"fmt"
+	"time"
+	"github.com/forgecommerce/api/templates/layouts"
+)
+
+type ProductRevisionsData struct {
+	ProductID   string
+	ProductName string
+	Revisions   []ProductRevisionItem
+	TotalCount  int64
+	CSRFToken   string
+	Error       string
+	Success     string
+	// For viewing a single revision's snapshot
+	ViewRevision *ProductRevisionDetail
+}
+
+type ProductRevisionItem struct {
+	ID            string
+	Revision      int32
+	ChangeSummary string
+	CreatedByName string
+	CreatedAt     time.Time
+}
+
+type ProductRevisionDetail struct {
+	Revision      int32
+	ChangeSummary string
+	CreatedByName string
+	CreatedAt     time.Time
+	SnapshotJSON  string
+}
+
+templ ProductRevisionsPage(data ProductRevisionsData) {
+	@layouts.AdminLayout("Product Revisions", "/admin/products", data.CSRFToken) {
+		<div class="page-header">
+			<h2>Edit: { data.ProductName }</h2>
+		</div>
+		@ProductTabs(data.ProductID, "revisions")
+		@ProductRevisionsContent(data)
+	}
+}
+
+templ ProductRevisionsContent(data ProductRevisionsData) {
+	<div id="revisions-content">
+		if data.Error != "" {
+			<div class="alert alert-error mb-2">{ data.Error }</div>
+		}
+		if data.Success != "" {
+			<div class="alert alert-success mb-2">{ data.Success }</div>
+		}
+		if data.ViewRevision != nil {
+			@RevisionDetailView(data.ProductID, *data.ViewRevision)
+		}
+		<div class="card">
+			<div class="card-header">
+				<span>Revision History</span>
+				<span style="font-size: 0.85rem; color: var(--gray-500);">
+					{ fmt.Sprintf("%d revision(s)", data.TotalCount) }
+				</span>
+			</div>
+			<div class="card-body" style="padding: 0;">
+				if len(data.Revisions) == 0 {
+					<div style="padding: 24px; text-align: center; color: var(--gray-500);">
+						<p>No revisions yet.</p>
+						<p style="font-size: 0.85rem;">Revisions are created automatically when the product is saved.</p>
+					</div>
+				} else {
+					<table class="table" style="margin: 0;">
+						<thead>
+							<tr>
+								<th style="width: 60px;">#</th>
+								<th>Change</th>
+								<th style="width: 150px;">By</th>
+								<th style="width: 160px;">Date</th>
+								<th style="width: 80px;">Actions</th>
+							</tr>
+						</thead>
+						<tbody>
+							for _, rev := range data.Revisions {
+								<tr>
+									<td>
+										<span style="font-weight: 600; color: var(--gray-700);">
+											{ fmt.Sprintf("v%d", rev.Revision) }
+										</span>
+									</td>
+									<td>{ rev.ChangeSummary }</td>
+									<td>
+										if rev.CreatedByName != "" {
+											{ rev.CreatedByName }
+										} else {
+											<span style="color: var(--gray-400);">System</span>
+										}
+									</td>
+									<td style="font-size: 0.85rem; color: var(--gray-600);">
+										{ rev.CreatedAt.Format("2006-01-02 15:04") }
+									</td>
+									<td>
+										<a
+											href={ templ.SafeURL(fmt.Sprintf("/admin/products/%s/revisions/%d", data.ProductID, rev.Revision)) }
+											class="btn btn-sm"
+											title="View snapshot"
+											style="font-size: 0.8rem; padding: 2px 8px;"
+										>View</a>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+templ RevisionDetailView(productID string, rev ProductRevisionDetail) {
+	<div class="card mb-3" x-data="{ expanded: false }">
+		<div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+			<span>
+				<strong>{ fmt.Sprintf("Revision v%d", rev.Revision) }</strong>
+				<span style="color: var(--gray-500); margin-left: 8px;">{ rev.ChangeSummary }</span>
+			</span>
+			<div style="display: flex; gap: 8px; align-items: center;">
+				<span style="font-size: 0.85rem; color: var(--gray-500);">
+					if rev.CreatedByName != "" {
+						{ rev.CreatedByName } &middot;
+					}
+					{ rev.CreatedAt.Format("2006-01-02 15:04:05") }
+				</span>
+				<a
+					href={ templ.SafeURL("/admin/products/" + productID + "/revisions") }
+					class="btn btn-sm"
+					style="font-size: 0.8rem; padding: 2px 8px;"
+				>Close</a>
+			</div>
+		</div>
+		<div class="card-body">
+			<div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+				<button
+					type="button"
+					class="btn btn-sm"
+					style="font-size: 0.8rem; padding: 2px 8px;"
+					@click="expanded = !expanded"
+					x-text="expanded ? 'Collapse JSON' : 'Expand JSON'"
+				>Expand JSON</button>
+			</div>
+			<pre
+				style="background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 6px; padding: 12px; font-size: 0.8rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word;"
+				:style="expanded ? 'max-height: none' : 'max-height: 400px; overflow-y: auto'"
+			>{ rev.SnapshotJSON }</pre>
+		</div>
+	</div>
+}

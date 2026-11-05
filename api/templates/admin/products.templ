@@ -21,10 +21,11 @@ type ProductListData struct {
 	TotalPages int
 	Total      int
 	Status     string
+	CSRFToken  string
 }
 
 templ ProductListPage(data ProductListData) {
-	@layouts.AdminLayout("Products", "/admin/products") {
+	@layouts.AdminLayout("Products", "/admin/products", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Products ({ fmt.Sprintf("%d", data.Total) })</h2>
 			<a href="/admin/products/new" class="btn btn-primary">+ New Product</a>
@@ -173,11 +174,16 @@ templ ProductTabs(productID string, activeTab string) {
 			class={ "tab-link", templ.KV("tab-active", activeTab == "vat") }
 			style="padding: 8px 16px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--gray-600);"
 		>VAT</a>
+		<a
+			href={ templ.SafeURL("/admin/products/" + productID + "/revisions") }
+			class={ "tab-link", templ.KV("tab-active", activeTab == "revisions") }
+			style="padding: 8px 16px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--gray-600);"
+		>History</a>
 	</div>
 }
 
 templ ProductFormPage(data ProductFormData) {
-	@layouts.AdminLayout("Product", "/admin/products") {
+	@layouts.AdminLayout("Product", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			if data.IsNew {
 				<h2>New Product</h2>
@@ -214,14 +220,17 @@ templ ProductFormPage(data ProductFormData) {
 						<div class="form-group">
 							<label for="name">Product Name</label>
 							<input type="text" id="name" name="name" value={ data.Name } required/>
+							<p class="form-hint">The name customers will see in your store. Be clear and specific, e.g. "Hand-stitched Leather Messenger Bag" rather than just "Bag".</p>
 						</div>
 						<div class="form-group">
 							<label for="slug">Slug</label>
 							<input type="text" id="slug" name="slug" value={ data.Slug } placeholder="auto-generated"/>
+							<p class="form-hint">The URL-friendly version of the name (e.g. yourstore.com/products/<strong>leather-messenger-bag</strong>). Leave blank to generate automatically from the product name.</p>
 						</div>
 						<div class="form-group">
 							<label for="sku_prefix">SKU Prefix</label>
 							<input type="text" id="sku_prefix" name="sku_prefix" value={ data.SKUPrefix }/>
+							<p class="form-hint">A short code to identify this product in your inventory (e.g. LMB). For products with variants, each variant gets a full SKU by appending its attribute values (e.g. LMB-BLK-L).</p>
 						</div>
 						<div class="form-group">
 							<label for="status">Status</label>
@@ -230,21 +239,17 @@ templ ProductFormPage(data ProductFormData) {
 								<option value="active" selected?={ data.Status == "active" }>Active</option>
 								<option value="archived" selected?={ data.Status == "archived" }>Archived</option>
 							</select>
+							<p class="form-hint"><strong>Draft</strong> — only visible to you. <strong>Active</strong> — live in your store. <strong>Archived</strong> — hidden from customers but kept for order history.</p>
 						</div>
 						<div class="form-group">
 							<label for="base_price">Base Price (EUR)</label>
 							<input type="number" id="base_price" name="base_price" step="0.01" min="0" value={ data.BasePrice } required/>
+							<p class="form-hint">The selling price. If your product has variants with different prices, this is the starting price — variants can add or override it.</p>
 						</div>
 						<div class="form-group">
 							<label for="compare_at_price">Compare At Price</label>
 							<input type="number" id="compare_at_price" name="compare_at_price" step="0.01" min="0" value={ data.CompareAtPrice }/>
-						</div>
-						<div class="form-group" style="grid-column: 1 / -1;">
-							<label for="short_description">Short Description</label>
-							<div style="display: flex; gap: 6px;">
-								<input type="text" id="short_description" name="short_description" value={ data.ShortDescription } style="flex:1"/>
-								@aiWandButton("short_description")
-							</div>
+							<p class="form-hint">Optional. The original price shown crossed out next to the sale price (e.g. <s>€89.00</s> €69.00). Leave blank if the product is not on sale.</p>
 						</div>
 						<div class="form-group" style="grid-column: 1 / -1;">
 							<label for="description">Description</label>
@@ -252,23 +257,42 @@ templ ProductFormPage(data ProductFormData) {
 								<textarea id="description" name="description" rows="6" style="flex:1">{ data.Description }</textarea>
 								@aiWandButton("description")
 							</div>
+							<p class="form-hint">Tell your customers what makes this product special. Describe materials, craftsmanship, dimensions, and what they'll love about it. This is the main text on your product page.</p>
+						</div>
+						<div class="form-group" style="grid-column: 1 / -1;">
+							<label for="short_description">Short Description</label>
+							<div style="display: flex; gap: 6px;">
+								<input type="text" id="short_description" name="short_description" value={ data.ShortDescription } style="flex:1"/>
+								@aiWandButton("short_description")
+							</div>
+							<p class="form-hint">A one-line summary that appears on product listing pages and search results (max 160 characters). Think of it as your product's tagline.</p>
 						</div>
 						<div class="form-group">
 							<label for="weight_grams">Weight (grams)</label>
 							<input type="number" id="weight_grams" name="weight_grams" value={ data.WeightGrams }/>
+							<p class="form-hint">The product weight in grams. Used for shipping cost calculation and displayed on the product page. For a reference: a phone is ~200g, a leather bag ~800g.</p>
 						</div>
-						<div class="form-group">
-							<label for="seo_title">SEO Title</label>
-							<div style="display: flex; gap: 6px;">
-								<input type="text" id="seo_title" name="seo_title" value={ data.SEOTitle } style="flex:1"/>
-								@aiWandButton("seo_title")
+					</div>
+					<!-- SEO -->
+					<div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--gray-200);">
+						<h4 style="font-size: 14px; font-weight: 600; color: var(--gray-700); margin-bottom: 4px;">Search Engine Optimization</h4>
+						<p class="form-hint" style="margin-bottom: 16px;">These fields control how your product appears in Google and other search engines. Leave blank and they will be generated from your product name and description.</p>
+						<div class="form-grid">
+							<div class="form-group">
+								<label for="seo_title">SEO Title</label>
+								<div style="display: flex; gap: 6px;">
+									<input type="text" id="seo_title" name="seo_title" value={ data.SEOTitle } style="flex:1"/>
+									@aiWandButton("seo_title")
+								</div>
+								<p class="form-hint">The page title shown in search results and browser tabs. Keep it under 60 characters for best results.</p>
 							</div>
-						</div>
-						<div class="form-group">
-							<label for="seo_description">SEO Description</label>
-							<div style="display: flex; gap: 6px;">
-								<input type="text" id="seo_description" name="seo_description" value={ data.SEODescription } style="flex:1"/>
-								@aiWandButton("seo_description")
+							<div class="form-group">
+								<label for="seo_description">SEO Description</label>
+								<div style="display: flex; gap: 6px; align-items: flex-start;">
+									<textarea id="seo_description" name="seo_description" rows="2" style="flex:1">{ data.SEODescription }</textarea>
+									@aiWandButton("seo_description")
+								</div>
+								<p class="form-hint">The short text shown below the title in search results. Keep it under 155 characters. Make it compelling — this is what convinces people to click.</p>
 							</div>
 						</div>
 					</div>

@@ -24,7 +24,7 @@ type ProductVATOverrideItem struct {
 }
 
 templ ProductVATPage(data ProductVATData) {
-	@layouts.AdminLayout("Product VAT", "/admin/products") {
+	@layouts.AdminLayout("Product VAT", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Edit: { data.ProductName }</h2>
 		</div>

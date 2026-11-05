@@ -53,7 +53,7 @@ type VATCountryRates struct {
 }
 
 templ VATSettingsPage(data VATSettingsData) {
-	@layouts.AdminLayout("VAT Settings", "/admin/settings") {
+	@layouts.AdminLayout("VAT Settings", "/admin/settings", data.CSRFToken) {
 		<div class="page-header">
 			<h2>VAT Settings</h2>
 		</div>

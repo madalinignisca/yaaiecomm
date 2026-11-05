@@ -30,7 +30,7 @@ type ProductVariantItem struct {
 }
 
 templ ProductVariantsPage(data ProductVariantsData) {
-	@layouts.AdminLayout("Product Variants", "/admin/products") {
+	@layouts.AdminLayout("Product Variants", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Edit: { data.ProductName }</h2>
 		</div>
@@ -190,7 +190,7 @@ type ProductVariantEditData struct {
 }
 
 templ ProductVariantEditPage(data ProductVariantEditData) {
-	@layouts.AdminLayout("Edit Variant", "/admin/products") {
+	@layouts.AdminLayout("Edit Variant", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Edit: { data.ProductName }</h2>
 		</div>

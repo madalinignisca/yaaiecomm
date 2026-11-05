@@ -110,7 +110,7 @@ func discountScopeLabel(s string) string {
 }
 
 templ DiscountListPage(data DiscountListData) {
-	@layouts.AdminLayout("Discounts", "/admin/discounts") {
+	@layouts.AdminLayout("Discounts", "/admin/discounts", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Discounts</h2>
 			<a href="/admin/discounts/new" class="btn btn-primary">+ New Discount</a>
@@ -213,7 +213,7 @@ templ DiscountListPage(data DiscountListData) {
 }
 
 templ DiscountFormPage(data DiscountFormData) {
-	@layouts.AdminLayout("Discount", "/admin/discounts") {
+	@layouts.AdminLayout("Discount", "/admin/discounts", data.CSRFToken) {
 		<div class="page-header">
 			if data.IsEdit {
 				<h2>Edit: { data.Discount.Name }</h2>
@@ -310,7 +310,7 @@ templ DiscountFormPage(data DiscountFormData) {
 }
 
 templ CouponListPage(data CouponListData) {
-	@layouts.AdminLayout("Coupons", "/admin/coupons") {
+	@layouts.AdminLayout("Coupons", "/admin/coupons", data.CSRFToken) {
 		<div class="page-header flex justify-between items-center">
 			<h2>Coupons</h2>
 		</div>

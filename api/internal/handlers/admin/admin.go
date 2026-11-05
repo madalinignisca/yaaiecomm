@@ -216,7 +216,7 @@ func (h *Handler) HandleConfirm2FA(w http.ResponseWriter, r *http.Request) {
 
 // ShowDashboard renders the admin dashboard.
 func (h *Handler) ShowDashboard(w http.ResponseWriter, r *http.Request) {
-	admin.DashboardPage().Render(r.Context(), w)
+	admin.DashboardPage(middleware.CSRFToken(r)).Render(r.Context(), w)
 }
 
 // HandleLogout logs the admin user out.

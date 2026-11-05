@@ -85,7 +85,7 @@ func overrideTypeBadgeClass(t string) string {
 }
 
 templ ProductBOMPage(data ProductBOMData) {
-	@layouts.AdminLayout("Product BOM", "/admin/products") {
+	@layouts.AdminLayout("Product BOM", "/admin/products", data.CSRFToken) {
 		<div class="page-header">
 			<h2>Edit: { data.ProductName }</h2>
 		</div>

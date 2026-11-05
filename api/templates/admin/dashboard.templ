@@ -2,8 +2,8 @@ package admin
 
 import "github.com/forgecommerce/api/templates/layouts"
 
-templ DashboardPage() {
-	@layouts.AdminLayout("Dashboard", "/admin/dashboard") {
+templ DashboardPage(csrfToken string) {
+	@layouts.AdminLayout("Dashboard", "/admin/dashboard", csrfToken) {
 		<div class="page-header">
 			<h2>Dashboard</h2>
 		</div>

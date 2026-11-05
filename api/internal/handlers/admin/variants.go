@@ -13,6 +13,7 @@ import (
 	"github.com/forgecommerce/api/internal/middleware"
 	"github.com/forgecommerce/api/internal/services/attribute"
 	"github.com/forgecommerce/api/internal/services/product"
+	"github.com/forgecommerce/api/internal/services/revision"
 	"github.com/forgecommerce/api/internal/services/variant"
 	"github.com/forgecommerce/api/templates/admin"
 )
@@ -22,15 +23,17 @@ type VariantHandler struct {
 	variants   *variant.Service
 	attributes *attribute.Service
 	products   *product.Service
+	revisions  *revision.Service
 	logger     *slog.Logger
 }
 
 // NewVariantHandler creates a new variant handler.
-func NewVariantHandler(variants *variant.Service, attributes *attribute.Service, products *product.Service, logger *slog.Logger) *VariantHandler {
+func NewVariantHandler(variants *variant.Service, attributes *attribute.Service, products *product.Service, revisions *revision.Service, logger *slog.Logger) *VariantHandler {
 	return &VariantHandler{
 		variants:   variants,
 		attributes: attributes,
 		products:   products,
+		revisions:  revisions,
 		logger:     logger,
 	}
 }
@@ -305,7 +308,7 @@ func (h *VariantHandler) UpdateVariant(w http.ResponseWriter, r *http.Request) {
 		Position:          existing.Position,
 	}
 
-	_, err = h.variants.Update(ctx, variantID, params)
+	updated, err := h.variants.Update(ctx, variantID, params)
 	if err != nil {
 		h.logger.Error("failed to update variant", "error", err, "variant_id", variantID)
 		p, _ := h.products.Get(ctx, productID)
@@ -333,6 +336,14 @@ func (h *VariantHandler) UpdateVariant(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		admin.ProductVariantEditPage(data).Render(ctx, w)
 		return
+	}
+
+	// Log variant price change if price changed.
+	if h.revisions != nil && updated.Price.Valid && !numericEqual(existing.Price, updated.Price) {
+		vid := variantID
+		if err := h.revisions.LogPriceChange(ctx, productID, &vid, updated.Price); err != nil {
+			h.logger.Error("failed to log variant price change", "error", err, "variant_id", variantID)
+		}
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("/admin/products/%s/variants", productID), http.StatusSeeOther)
